@@ -1,0 +1,6 @@
+rootProject.name = 'shield-path'
+include 'core', 'desktop'
+// Android module included when Android SDK is configured (see android/build.gradle)
+if (file('local.properties').exists() || System.getenv('ANDROID_HOME') != null) {
+    include 'android'
+}
