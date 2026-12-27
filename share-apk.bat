@@ -5,8 +5,8 @@ if exist "C:\Program Files\Android\Android Studio\jbr\bin\java.exe" (
     set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr"
 )
 
-echo [1/3] Building fresh Android APK...
-call gradlew.bat :android:assembleDebug --console=plain
+echo [1/3] Building fresh Release Android APK...
+call gradlew.bat :android:assembleRelease --console=plain
 if errorlevel 1 (
     echo APK build failed!
     pause >nul

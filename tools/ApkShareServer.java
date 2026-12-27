@@ -13,6 +13,8 @@ import java.util.*;
  */
 public class ApkShareServer {
     private static File resolveApk() {
+        File r23 = new File("releases/v2.3.0/shield-path-v2.3.0-android.apk");
+        if (r23.exists()) return r23;
         File r22 = new File("releases/v2.2.0/shield-path-v2.2.0-android.apk");
         if (r22.exists()) return r22;
         File r21 = new File("releases/v2.1.0/shield-path-v2.1.0-android.apk");
@@ -44,18 +46,20 @@ public class ApkShareServer {
         server.createContext("/", exchange -> {
             File active = resolveApk();
             String name = active.getName();
+            boolean isV23 = name.contains("v2.3.0");
             boolean isV22 = name.contains("v2.2.0");
             boolean isV21 = name.contains("v2.1.0");
             boolean isV20 = name.contains("v2.0.0");
             boolean isV12 = name.contains("v1.2.0");
             boolean isV11 = name.contains("v1.1.0");
             boolean isRel = name.contains("v2.") || name.contains("v1.");
-            String dlName = isV22 ? "shield-path-v2.2.0.apk"
+            String dlName = isV23 ? "shield-path-v2.3.0.apk"
+                          : (isV22 ? "shield-path-v2.2.0.apk"
                           : (isV21 ? "shield-path-v2.1.0.apk"
                           : (isV20 ? "shield-path-v2.0.0.apk"
                           : (isV12 ? "shield-path-v1.2.0.apk"
                           : (isV11 ? "shield-path-v1.1.0.apk"
-                          : (isRel ? "shield-path-v1.0.0.apk" : "shield-path-debug.apk")))));
+                          : (isRel ? "shield-path-v1.0.0.apk" : "shield-path-debug.apk"))))));
 
             String path = exchange.getRequestURI().getPath();
             if ("/shield-path.apk".equals(path)) {
@@ -73,15 +77,17 @@ public class ApkShareServer {
 
             double mb = active.length() / (1024.0 * 1024.0);
             String mod = new SimpleDateFormat("HH:mm:ss dd.MM.yyyy").format(new Date(active.lastModified()));
-            String ver = isV22 ? "v2.2.0" : (isV21 ? "v2.1.0" : (isV20 ? "v2.0.0" : (isV12 ? "v1.2.0" : (isV11 ? "v1.1.0" : (isRel ? "v1.0.0" : "APK")))));
-            String badge = isV22
+            String ver = isV23 ? "v2.3.0" : (isV22 ? "v2.2.0" : (isV21 ? "v2.1.0" : (isV20 ? "v2.0.0" : (isV12 ? "v1.2.0" : (isV11 ? "v1.1.0" : (isRel ? "v1.0.0" : "APK"))))));
+            String badge = isV23
+                ? "Релиз v2.3.0 — Новый саундтрек и SFX в духе Тоби Фокса (8 тем OGG + 24 звука)!"
+                : (isV22
                 ? "Релиз v2.2.0 — Отзывчивое управление, крупные кнопки, новый 5-9 и усиленный Босс!"
                 : (isV21
                 ? "Релиз v2.1.0 — Парение на щите, Кольца ветра, Хрупкие уступы, Призмы и Босс!"
                 : (isV20 ? "Финальный релиз v2.0.0 — Все 5 миров (50 уровней) + Финальный Босс!"
                 : (isV12 ? "Релиз v1.2.0 — Бирюзовые водопады + Рывок щитом"
                 : (isV11 ? "Релиз v1.1.0 — Рыжая каменоломня + Настройки кнопок"
-                : (isRel ? "Релиз v1.0.0 — Солнечная опушка" : "Тестовая сборка под Android")))));
+                : (isRel ? "Релиз v1.0.0 — Солнечная опушка" : "Тестовая сборка под Android"))))));
             String note = isRel
                 ? "Подписано ключом релиза: обновится поверх прошлой версии с сохранением прогресса!"
                 : "Если телефон спросит разрешение — разреши установку из браузера.";
