@@ -1,0 +1,49 @@
+name: Deploy Shield Path to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "pages-deploy"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Convert OGG music to MP3 for iOS Safari compatibility
+        run: |
+          mkdir -p teavm/src/main/web-assets/sfx
+          for f in assets/sfx/bgm_*.ogg; do
+            base=$(basename "$f" .ogg)
+            ffmpeg -y -hide_banner -loglevel error -i "$f" -c:a libmp3lame -b:a 128k "teavm/src/main/web-assets/sfx/${base}.mp3"
+          done
+
+      - name: Build TeaVM Web App & PWA
+        run: |
+          chmod +x gradlew
+          ./gradlew :teavm:packageSite --no-daemon --console=plain
+
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: teavm/build/dist/js/release/webapp
+          publish_branch: gh-pages
+          keep_files: false
+          enable_jekyll: false

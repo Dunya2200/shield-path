@@ -30,7 +30,8 @@ public class MenuScreen extends ScreenAdapter {
     private final Vector2 touchPos = new Vector2();
 
     private final Rectangle titlePanel = new Rectangle();
-    private final Rectangle[] buttons = new Rectangle[5];
+    private final Rectangle[] buttons;
+    private final boolean hasFifthButton;
     private int selectedIndex = 0;
     private int pendingButton = -1;
     private float time = 0f;
@@ -40,6 +41,7 @@ public class MenuScreen extends ScreenAdapter {
         @Override
         public boolean touchDown(int screenX, int screenY, int pointer, int button) {
             if (disposed) return false;
+            game.assets.ensureMusicPlaying();
             touchPos.set(screenX, screenY);
             viewport.unproject(touchPos);
             for (int i = 0; i < buttons.length; i++) {
@@ -69,6 +71,8 @@ public class MenuScreen extends ScreenAdapter {
 
     public MenuScreen(ShieldPathGame game) {
         this.game = game;
+        this.hasFifthButton = !game.isWeb() || game.hooks.canToggleFullscreen();
+        this.buttons = new Rectangle[hasFifthButton ? 5 : 4];
         cam = new OrthographicCamera();
         viewport = new ExtendViewport(GameConfig.VIEWPORT_WIDTH, GameConfig.VIEWPORT_HEIGHT, cam);
         batch = new SpriteBatch();
@@ -84,7 +88,7 @@ public class MenuScreen extends ScreenAdapter {
 
         float bw = 188f, bh = 26f, step = 30f;
         float bx = Math.round((vw - bw) * 0.5f);
-        float startY = Math.round(vh * 0.5f + 28f);
+        float startY = Math.round(vh * 0.5f + (hasFifthButton ? 28f : 16f));
         for (int i = 0; i < buttons.length; i++) {
             buttons[i].set(bx, startY - i * step, bw, bh);
         }
@@ -129,7 +133,12 @@ public class MenuScreen extends ScreenAdapter {
 
         String playLabel = game.save.hasAnyProgress() ? "ПРОДОЛЖИТЬ" : "ИГРАТЬ";
         String soundLabel = game.assets.soundEnabled ? "ЗВУК: ВКЛ" : "ЗВУК: ВЫКЛ";
-        String[] labels = { playLabel, "УРОВНИ", "КНОПКИ", soundLabel, "ВЫХОД" };
+        String fifthLabel = game.isWeb()
+            ? (game.hooks.isFullscreen() ? "ОКНО" : "ПОЛНЫЙ ЭКРАН")
+            : "ВЫХОД";
+        String[] labels = hasFifthButton
+            ? new String[] { playLabel, "УРОВНИ", "КНОПКИ", soundLabel, fifthLabel }
+            : new String[] { playLabel, "УРОВНИ", "КНОПКИ", soundLabel };
 
         for (int i = 0; i < buttons.length; i++) {
             PixelUi.Style st = (i == 0) ? PixelUi.Style.GOLD : PixelUi.Style.STONE;
@@ -192,7 +201,11 @@ public class MenuScreen extends ScreenAdapter {
                 toggleSound();
                 break;
             case 4:
-                Gdx.app.exit();
+                if (game.isWeb()) {
+                    game.hooks.toggleFullscreen();
+                } else {
+                    Gdx.app.exit();
+                }
                 break;
             default:
                 break;

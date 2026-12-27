@@ -8,3 +8,4 @@ releases/
 *.keystore
 *.jks
 android/release.keystore
+teavm/src/main/web-assets/

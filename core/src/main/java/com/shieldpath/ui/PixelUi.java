@@ -1,11 +1,10 @@
 package com.shieldpath.ui;
 
-import com.badlogic.gdx.Application;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
+import com.shieldpath.ShieldPathGame;
 import com.shieldpath.assets.Assets;
 
 /**
@@ -51,9 +50,7 @@ public final class PixelUi {
 
     /** Safe side inset so HUD/buttons clear camera cutouts & rounded corners on phones */
     public static float safeInsetX() {
-        boolean isMobile = Gdx.app != null && (Gdx.app.getType() == Application.ApplicationType.Android
-                                            || Gdx.app.getType() == Application.ApplicationType.iOS);
-        return isMobile ? 18f : 8f;
+        return ShieldPathGame.isTouchEnvironment() ? 18f : 8f;
     }
 
     /** Non-linear 2D hash for organic earth tile distribution (zero diagonal striping!) */

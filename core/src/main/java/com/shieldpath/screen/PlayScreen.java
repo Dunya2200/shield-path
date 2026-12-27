@@ -53,6 +53,7 @@ public class PlayScreen extends ScreenAdapter {
         @Override
         public boolean touchDown(int screenX, int screenY, int pointer, int button) {
             if (disposed) return false;
+            game.assets.ensureMusicPlaying();
             uiTouch.set(screenX, screenY);
             renderer.uiViewport.unproject(uiTouch);
 
@@ -125,8 +126,7 @@ public class PlayScreen extends ScreenAdapter {
     }
 
     public PlayScreen(ShieldPathGame game, int startLevelIndex) {
-        this(game, startLevelIndex, Gdx.app.getType() == Application.ApplicationType.Android
-                                 || Gdx.app.getType() == Application.ApplicationType.iOS);
+        this(game, startLevelIndex, game.isTouchDevice());
     }
 
     public PlayScreen(ShieldPathGame game, int startLevelIndex, boolean showTouchControls) {
@@ -426,15 +426,18 @@ public class PlayScreen extends ScreenAdapter {
 
         if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
             input.left = true;
+            if (game.isWeb()) game.assets.ensureMusicPlaying();
         }
         if (Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
             input.right = true;
+            if (game.isWeb()) game.assets.ensureMusicPlaying();
         }
         if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
             input.up = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.SPACE) || Gdx.input.isKeyPressed(Input.Keys.Z)) {
             input.jumpHeld = true;
+            if (game.isWeb()) game.assets.ensureMusicPlaying();
         }
         if (Gdx.input.isKeyPressed(Input.Keys.J)
                 || Gdx.input.isKeyPressed(Input.Keys.K)

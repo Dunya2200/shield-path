@@ -1,8 +1,10 @@
 package com.shieldpath.assets;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
@@ -135,20 +137,13 @@ public class Assets implements Disposable {
         prismSlashTex = loadPixelTexture("sprites/prism_slash.png");
         prismBackslashTex = loadPixelTexture("sprites/prism_backslash.png");
 
-        Texture[] repeating = {
-            bgMountainsTex, bgTreesFarTex, bgQuarryMountainsTex, bgQuarryFarTex,
-            bgFallsMountainsTex, bgFallsFarTex, bgWindMountainsTex, bgWindFarTex,
-            bgTowerMountainsTex, bgTowerFarTex
-        };
-        for (Texture t : repeating) {
-            t.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
-        }
-
-        tiles = TextureRegion.split(tilesetTex, 16, 16);
-        tilesQuarry = TextureRegion.split(tilesetQuarryTex, 16, 16);
-        tilesFalls = TextureRegion.split(tilesetFallsTex, 16, 16);
-        tilesWind = TextureRegion.split(tilesetWindTex, 16, 16);
-        tilesTower = TextureRegion.split(tilesetTowerTex, 16, 16);
+        // Keep ClampToEdge (never GL_REPEAT on NPOT 480x270 textures, which renders black in WebGL 1)
+        // Parallax layers are already tiled horizontally in WorldRenderer & PixelUi.
+        tiles = splitTiles(tilesetTex);
+        tilesQuarry = splitTiles(tilesetQuarryTex);
+        tilesFalls = splitTiles(tilesetFallsTex);
+        tilesWind = splitTiles(tilesetWindTex);
+        tilesTower = splitTiles(tilesetTowerTex);
 
         heroFrames = TextureRegion.split(heroTex, 28, 28)[0];
         archerFrames = TextureRegion.split(archerTex, 28, 28)[0];
@@ -207,10 +202,23 @@ public class Assets implements Disposable {
     }
 
     private Music loadLoopMusic(String path, float vol) {
-        Music m = Gdx.audio.newMusic(Gdx.files.internal(path));
-        m.setLooping(true);
-        m.setVolume(vol);
-        return m;
+        String actualPath = path;
+        if (Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.WebGL && path.endsWith(".ogg")) {
+            String mp3Path = path.substring(0, path.length() - 4) + ".mp3";
+            FileHandle mp3 = Gdx.files.internal(mp3Path);
+            if (mp3.exists()) {
+                actualPath = mp3Path;
+            }
+        }
+        try {
+            Music m = Gdx.audio.newMusic(Gdx.files.internal(actualPath));
+            m.setLooping(true);
+            m.setVolume(vol);
+            return m;
+        } catch (Exception e) {
+            Gdx.app.error("Assets", "Failed to load music: " + actualPath, e);
+            return null;
+        }
     }
 
     public TextureRegion[][] getTiles(Biome biome) {
@@ -324,7 +332,29 @@ public class Assets implements Disposable {
         for (Music m : allMusic()) {
             if (m != cur && m != null && m.isPlaying()) m.stop();
         }
-        if (cur != null && !cur.isPlaying()) cur.play();
+        if (cur != null && !cur.isPlaying()) {
+            try {
+                cur.play();
+            } catch (Exception ignored) {
+                // Browsers (especially iOS Safari) may defer audio until first user gesture.
+            }
+        }
+    }
+
+    private TextureRegion[][] splitTiles(Texture tex) {
+        TextureRegion[][] grid = TextureRegion.split(tex, 16, 16);
+        // Tiny sub-texel inset eliminates 1px WebGL seam bleeding on fractional viewport scales
+        float epsU = 0.05f / tex.getWidth();
+        float epsV = 0.05f / tex.getHeight();
+        for (TextureRegion[] row : grid) {
+            for (TextureRegion r : row) {
+                r.setU(r.getU() + epsU);
+                r.setU2(r.getU2() - epsU);
+                r.setV(r.getV() + epsV);
+                r.setV2(r.getV2() - epsV);
+            }
+        }
+        return grid;
     }
 
     private Texture loadPixelTexture(String path) {

@@ -1,0 +1,68 @@
+import org.teavm.gradle.api.OptimizationLevel
+
+plugins {
+    id 'java'
+    id 'com.github.xpenatan.gdx-teavm' version "${gdxTeaVMVersion}"
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+configurations.configureEach {
+    exclude group: 'com.badlogicgames.gdx', module: 'gdx-box2d-platform'
+}
+
+dependencies {
+    implementation project(':core')
+    implementation 'com.badlogicgames.gdx:gdx-box2d-gwt:1.14.2'
+}
+
+def preparedAssetsDir = layout.buildDirectory.dir('web-assets')
+
+tasks.register('prepareWebAssets', Sync) {
+    from(rootProject.file('assets')) {
+        // iOS Safari cannot decode OGG Vorbis; web uses MP3 tracks from src/main/web-assets/sfx
+        exclude 'sfx/*.ogg'
+    }
+    from(file('src/main/web-assets'))
+    into preparedAssetsDir
+}
+
+gdxTeaVM {
+    assets.from(preparedAssetsDir)
+
+    webDefaults {
+        mainClass.set('com.shieldpath.teavm.TeaVMLauncher')
+        htmlTitle.set('Путь Щитоносца — Shield Path')
+    }
+
+    js {
+        serverPort.set(8088)
+        optimization.set(OptimizationLevel.NONE)
+        obfuscated.set(false)
+    }
+
+    js('release') {
+        serverPort.set(8180)
+        optimization.set(OptimizationLevel.BALANCED)
+        obfuscated.set(true)
+    }
+}
+
+tasks.matching { it.name.startsWith('gdx_teavm_') }.configureEach {
+    dependsOn(tasks.named('prepareWebAssets'))
+}
+
+tasks.register('packageSite', Copy) {
+    dependsOn('gdx_teavm_web_js_release_build')
+    from(file('src/main/webapp'))
+    into(layout.buildDirectory.dir('dist/js/release/webapp'))
+    // Always overwrite TeaVM's default index.html with our PWA/iPhone/PC shell
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}

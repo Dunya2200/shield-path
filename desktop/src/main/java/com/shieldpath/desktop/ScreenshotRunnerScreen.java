@@ -1,4 +1,4 @@
-package com.shieldpath.screen;
+package com.shieldpath.desktop;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
@@ -7,6 +7,9 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.shieldpath.ShieldPathGame;
+import com.shieldpath.screen.ControlsSettingsScreen;
+import com.shieldpath.screen.MenuScreen;
+import com.shieldpath.screen.PlayScreen;
 import com.shieldpath.world.LevelRegistry;
 
 import java.io.File;
@@ -98,12 +101,10 @@ public class ScreenshotRunnerScreen extends ScreenAdapter {
     }
 
     @Override
-    public void resize(int width, int height) {
-        if (activeTarget != null) activeTarget.resize(width, height);
-    }
-
-    @Override
     public void dispose() {
-        if (activeTarget != null) activeTarget.dispose();
+        if (activeTarget != null) {
+            activeTarget.dispose();
+            activeTarget = null;
+        }
     }
 }
