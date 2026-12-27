@@ -62,7 +62,9 @@ public final class TeaVMLauncher {
     @JSBody(script =
         "var ua = navigator.userAgent || '';" +
         "var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);" +
-        "if (isIOS) return false;" +
+        "var isAndroid = /Android/i.test(ua);" +
+        "var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);" +
+        "if (isIOS || isAndroid || coarse) return false;" +
         "var el = document.documentElement;" +
         "return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));"
     )
@@ -80,7 +82,7 @@ public final class TeaVMLauncher {
         "    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();" +
         "  } else {" +
         "    var el = document.documentElement;" +
-        "    if (el.requestFullscreen) el.requestFullscreen();" +
+        "    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' });" +
         "    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();" +
         "  }" +
         "} catch (e) {}"

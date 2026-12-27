@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Путь Щитоносца — Shield Path</title>
 
-    <!-- PWA & iPhone Fullscreen -->
+    <!-- PWA & Fullscreen -->
     <meta name="theme-color" content="#23293D">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -114,88 +114,6 @@
             font-size: 13px;
             color: #AAB7CF;
         }
-
-        /* Rotate phone overlay (only on touch phones held vertically) */
-        #rotate-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 40;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 14px;
-            padding: 28px;
-            text-align: center;
-            background: rgba(21, 24, 38, 0.96);
-        }
-        #rotate-overlay.visible {
-            display: flex;
-        }
-        .rotate-icon {
-            font-size: 46px;
-            animation: tiltPhone 1.8s ease-in-out infinite;
-        }
-        @keyframes tiltPhone {
-            0%, 100% { transform: rotate(0deg); }
-            50% { transform: rotate(-90deg); }
-        }
-        .rotate-title {
-            font-size: 18px;
-            font-weight: 800;
-            color: #FFE787;
-        }
-        .rotate-tip {
-            max-width: 300px;
-            font-size: 13px;
-            line-height: 1.45;
-            color: #CBD5E8;
-        }
-
-        /* Subtle dismissible iPhone PWA fullscreen hint (only in mobile Safari non-standalone) */
-        #ios-pwa-banner {
-            position: fixed;
-            left: max(12px, env(safe-area-inset-left));
-            right: max(12px, env(safe-area-inset-right));
-            bottom: max(10px, env(safe-area-inset-bottom));
-            z-index: 25;
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            max-width: 480px;
-            margin: 0 auto;
-            padding: 8px 12px;
-            background: rgba(27, 32, 48, 0.92);
-            border: 2px solid #F5D261;
-            border-radius: 10px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-            font-size: 12px;
-            line-height: 1.35;
-            color: #F4F7FF;
-        }
-        #ios-pwa-banner.visible {
-            display: flex;
-        }
-        #ios-pwa-banner strong {
-            color: #FFE787;
-        }
-        #ios-pwa-close {
-            flex: 0 0 auto;
-            width: 26px;
-            height: 26px;
-            border: 1px solid #526185;
-            border-radius: 6px;
-            background: #2E3750;
-            color: #FFE787;
-            font-size: 16px;
-            font-weight: 700;
-            line-height: 1;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
     </style>
 </head>
 <body oncontextmenu="return false">
@@ -210,72 +128,123 @@
         <div class="load-sub" id="load-status">Загрузка игры...</div>
     </div>
 
-    <div id="rotate-overlay">
-        <div class="rotate-icon">📱</div>
-        <div class="rotate-title">Поверни телефон горизонтально</div>
-        <div class="rotate-tip" id="rotate-tip">
-            Игра рассчитана на горизонтальный экран.
-        </div>
-    </div>
-
-    <div id="ios-pwa-banner" role="status">
-        <div>
-            Для игры <strong>на весь экран</strong> без панелей Safari: нажми <strong>«Поделиться»</strong> → <strong>«На экран «Домой»»</strong>
-        </div>
-        <button id="ios-pwa-close" type="button" aria-label="Скрыть">×</button>
-    </div>
-
     <script>
         (function () {
             var ua = navigator.userAgent || "";
             var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
             var isMobile = isIOS || /Android/i.test(ua) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-            var isStandalone = (window.navigator.standalone === true) ||
-                               (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches ||
-                                                      window.matchMedia("(display-mode: fullscreen)").matches));
-
             var loadingEl = document.getElementById("loading-overlay");
-            var rotateEl = document.getElementById("rotate-overlay");
-            var rotateTip = document.getElementById("rotate-tip");
-            var iosBanner = document.getElementById("ios-pwa-banner");
-            var iosClose = document.getElementById("ios-pwa-close");
+            var lastDispatchedW = 0;
+            var lastDispatchedH = 0;
+            var fsPending = false;
 
-            if (isIOS && !isStandalone) {
-                rotateTip.innerHTML = "Поверни iPhone на бок.<br><br>Совет: чтобы скрыть панели Safari навсегда, нажми <strong>«Поделиться»</strong> → <strong>«На экран «Домой»»</strong> и запускай с иконки.";
-                try {
-                    if (!localStorage.getItem("shield_path_ios_banner_dismissed")) {
-                        iosBanner.classList.add("visible");
-                    }
-                } catch (e) {
-                    iosBanner.classList.add("visible");
-                }
+            function isFullscreen() {
+                return !!(document.fullscreenElement || document.webkitFullscreenElement);
             }
 
-            iosClose.addEventListener("click", function () {
-                iosBanner.classList.remove("visible");
-                try { localStorage.setItem("shield_path_ios_banner_dismissed", "1"); } catch (e) {}
-            });
-
-            function updateOrientation() {
-                if (!isMobile) {
-                    rotateEl.classList.remove("visible");
-                    return;
-                }
-                var portrait = window.innerHeight > window.innerWidth;
-                rotateEl.classList.toggle("visible", portrait);
-            }
-
-            function triggerCanvasResize() {
-                updateOrientation();
+            function syncCanvasSize(force) {
+                var w = document.documentElement.clientWidth || window.innerWidth;
+                var h = document.documentElement.clientHeight || window.innerHeight;
+                if (w <= 0 || h <= 0) return;
+                if (!force && w === lastDispatchedW && h === lastDispatchedH) return;
+                lastDispatchedW = w;
+                lastDispatchedH = h;
                 window.dispatchEvent(new Event("resize"));
             }
 
-            window.addEventListener("resize", updateOrientation);
-            window.addEventListener("orientationchange", function () {
-                setTimeout(triggerCanvasResize, 120);
-                setTimeout(triggerCanvasResize, 360);
+            function scheduleResizeSync() {
+                syncCanvasSize(true);
+                setTimeout(function () { syncCanvasSize(true); }, 100);
+                setTimeout(function () { syncCanvasSize(true); }, 300);
+                setTimeout(function () { syncCanvasSize(true); }, 650);
+            }
+
+            function lockLandscape() {
+                try {
+                    if (screen.orientation && screen.orientation.lock) {
+                        var p = screen.orientation.lock("landscape");
+                        if (p && p.catch) p.catch(function () {});
+                    }
+                } catch (e) {}
+            }
+
+            // Same immersive fullscreen + landscape lock behavior as YouTube mobile fullscreen
+            function enterFullscreenLandscape() {
+                if (!isMobile || isIOS || fsPending) return;
+                var el = document.documentElement;
+                if (!el) return;
+
+                if (isFullscreen()) {
+                    lockLandscape();
+                    scheduleResizeSync();
+                    return;
+                }
+
+                var req = el.requestFullscreen || el.webkitRequestFullscreen;
+                if (!req) {
+                    lockLandscape();
+                    return;
+                }
+
+                fsPending = true;
+                try {
+                    var res = el.requestFullscreen
+                        ? el.requestFullscreen({ navigationUI: "hide" })
+                        : el.webkitRequestFullscreen();
+                    if (res && typeof res.then === "function") {
+                        res.then(function () {
+                            fsPending = false;
+                            lockLandscape();
+                            scheduleResizeSync();
+                        }).catch(function () {
+                            fsPending = false;
+                            lockLandscape();
+                        });
+                    } else {
+                        fsPending = false;
+                        lockLandscape();
+                        scheduleResizeSync();
+                    }
+                } catch (e) {
+                    fsPending = false;
+                    lockLandscape();
+                }
+            }
+
+            window.__enterFullscreenLandscape = enterFullscreenLandscape;
+
+            // Keep canvas edge-to-edge on launch, orientation changes, fullscreen transitions & app resume
+            if (typeof ResizeObserver !== "undefined") {
+                try {
+                    new ResizeObserver(function () { syncCanvasSize(false); }).observe(document.documentElement);
+                } catch (e) {}
+            }
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", function () { syncCanvasSize(true); });
+            }
+            window.addEventListener("orientationchange", scheduleResizeSync);
+            document.addEventListener("fullscreenchange", scheduleResizeSync);
+            document.addEventListener("webkitfullscreenchange", scheduleResizeSync);
+            document.addEventListener("visibilitychange", function () {
+                if (document.visibilityState === "visible") {
+                    if (isMobile && !isIOS) enterFullscreenLandscape();
+                    scheduleResizeSync();
+                }
             });
-            updateOrientation();
+
+            // On mobile, transparently enter immersive landscape fullscreen on the first touch
+            // (and re-enter if the user swipes out and taps back into the game)
+            if (isMobile && !isIOS) {
+                ["pointerdown", "touchstart", "click"].forEach(function (ev) {
+                    window.addEventListener(ev, function () {
+                        if (!isFullscreen()) {
+                            enterFullscreenLandscape();
+                        } else {
+                            lockLandscape();
+                        }
+                    }, { capture: true, passive: true });
+                });
+            }
 
             // Prevent Safari pinch-zoom and browser key-scrolling
             ["gesturestart", "gesturechange", "gestureend"].forEach(function (ev) {
@@ -293,11 +262,18 @@
                 setTimeout(function () {
                     if (loadingEl && loadingEl.parentNode) loadingEl.style.display = "none";
                 }, 300);
+                if (isMobile && !isIOS) {
+                    enterFullscreenLandscape();
+                }
+                scheduleResizeSync();
                 var c = document.getElementById("canvas");
                 if (c) c.focus();
             };
 
             window.addEventListener("load", function () {
+                if (isMobile && !isIOS) {
+                    lockLandscape();
+                }
                 try {
                     main();
                 } catch (err) {
