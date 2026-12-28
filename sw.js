@@ -1,6 +1,6 @@
 // Network-first Service Worker: enables native Android WebAPK landscape fullscreen
 // while guaranteeing fresh updates (never traps users on stale cached HTML/JS).
-const CACHE_NAME = 'shield-path-v233';
+const CACHE_NAME = 'shield-path-v234';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
