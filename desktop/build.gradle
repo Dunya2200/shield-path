@@ -32,7 +32,7 @@ tasks.named('run') {
 
 tasks.register('dist', Jar) {
     dependsOn classes, ':core:jar'
-    archiveFileName = 'shield-path-v2.3.0-pc.jar'
+    archiveFileName = 'shield-path-v2.3.1-pc.jar'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
         attributes 'Main-Class': 'com.shieldpath.desktop.DesktopLauncher'

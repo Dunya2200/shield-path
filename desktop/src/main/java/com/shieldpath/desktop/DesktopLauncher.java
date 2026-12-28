@@ -19,7 +19,7 @@ public class DesktopLauncher {
         }
         final String captureDir = captureDirArg;
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Путь Щитоносца v2.3");
+        config.setTitle("Путь Щитоносца v2.3.1");
         config.setWindowIcon("sprites/icon_128.png", "sprites/icon_64.png", "sprites/icon_32.png");
         if (captureDir != null) {
             // Wide 20:9 test frame matching modern phones (1200x540) to inspect edge-to-edge layout!

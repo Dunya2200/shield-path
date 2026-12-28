@@ -52,18 +52,19 @@ public class FontUpgradeGenerator {
             int adv = Math.max(4, fm.charWidth(ch));
             String s = String.valueOf(ch);
 
-            // Baseline at y + 10 puts crisp uppercase letters in y+2..y+10 (capHeight = 8..9px),
-            // leaving room for Й/Ё accents above and д/ц/щ/р/у descenders below!
+            // Baseline at y + 12 keeps EVERY glyph (including Й breve at rel -11, Ё dots at rel -10,
+            // and descenders + 1px drop shadow at rel +2) strictly inside y+1..y+14 with clean padding!
             g.setColor(new Color(20, 16, 30, 235));
-            g.drawString(s, x + 2, y + 11);
+            g.drawString(s, x + 2, y + 13);
             g.setColor(Color.WHITE);
-            g.drawString(s, x + 1, y + 10);
+            g.drawString(s, x + 1, y + 12);
 
             int gw = Math.min(cellW, adv + 3);
             int xadv = (ch == ' ') ? 4 : (adv + 1);
+            // yoffset=-2 preserves the exact existing vertical baseline while exposing y+1..y+2 for Й/Ё accents.
             fnt.append(String.format(Locale.US,
-                "char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=0 xadvance=%d page=0 chnl=15\n",
-                (int) ch, x, y + 1, gw, 12, xadv));
+                "char id=%d x=%d y=%d width=%d height=%d xoffset=0 yoffset=-2 xadvance=%d page=0 chnl=15\n",
+                (int) ch, x, y + 1, gw, 14, xadv));
         }
         g.dispose();
 
